@@ -1,0 +1,13 @@
+/builds/
+/tool/data/catalog.json
+/.work-*
+/Build_*/
+/*_src/
+*.mfa
+*.mfa.*
+*.tgz
+*.bak*
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
