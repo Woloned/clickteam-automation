@@ -148,25 +148,44 @@ Both scripts accept `--src DIR` or the `CFSRC` environment variable and default 
 
 ## Edit with Python
 
-`run` executes a Python script with the loaded project available as `p`. Use scripts from sources you trust. This example sets a global value and clones an existing active object in a frame named `Main`.
+`run` executes a Python script with the loaded project available as `p`. Use scripts from sources you trust. The API in [cfproject.py](tool/cfproject.py) supports renaming and cloning objects, placing instances, editing initial values and strings where available, adding images, and assigning Active animation frames. `add_global_value` and `add_global_string` create entries if absent. `set_values` accepts integer initial values, or strings when called with `strings=True`.
 
-```python
-# edit.py
-p.add_global_value("Score", 0)
-frame = p.frame("Main")
-frame.clone_object("Sprite", "SpriteCopy", place=(100, 120, 0))
-frame.set_values("SpriteCopy", {"Speed": 5})
-```
+### Add an object using a template
 
-```sh
-python tool/cftool.py run "Game.mfa" "edit.py" "Game-scripted.mfa"
-```
+1. Find a suitable object in the target frame. The frame name is listed in `app.txt` and the object name is listed in its `objects.txt`. If the frame has no object of the required type, insert and configure a template in that frame in Fusion, then save the MFA. For an extension, add an example event in Fusion if you need to see how its commands are exported.
+2. Save the script below as `edit.py`. Replace `Main` and `Sprite` with the exact names from your project. Choose an unused name for the copy.
 
-The API in [cfproject.py](tool/cfproject.py) also supports reading and replacing frame event text, adding images, and assigning animation frames. `add_global_value` and `add_global_string` create entries if absent. `set_values` accepts integer initial values, or strings when called with `strings=True`.
+   ```python
+   # edit.py
+   frame = p.frame("Main")
+   frame.clone_object("Sprite", "SpriteCopy", place=(100, 120, 0))
+   frame.set_values("SpriteCopy", {"Speed": 5})
+   ```
+
+3. Run the script, check the rebuilt file, and test it in Fusion.
+
+   ```sh
+   python tool/cftool.py run "Game.mfa" "edit.py" "Game-scripted.mfa"
+   python tool/cftool.py check "Game-scripted.mfa"
+   ```
+
+`clone_object` uses a template in the same frame. `place=(x, y, layer)` places one instance, with `0` for the first layer. The clone copies the object's settings and uses the same image references. Events that refer to the original object remain attached to it. Add or update event references separately. For extension-specific settings, configure the template in Fusion. The public scripting API does not construct a new object type from scratch.
+
+## Supported objects
+
+| Object type | Support |
+| --- | --- |
+| Active | Read and save object data. Edit initial variables and animation frames through the Python API. |
+| String | Read and save object data, including text paragraphs. Clone existing String objects. |
+| Counter | Read, save, and clone existing Counter objects. |
+| Score, Lives, Backdrop, Quick Backdrop | Read and save object data. The available editing operations depend on the type. |
+| INI (`kcini.mfx`), Array (`kcarray.mfx`), and other compatible extensions | Read and save the common object data and preserve the extension's settings as binary data. A configured object can serve as a clone template. |
+
+For extension conditions, actions, and expressions, the readable names and parameter support depend on the local catalog generated from the installed Fusion extensions. Some entries are shown in raw form. Preserve raw entries when editing nearby events. Question, RTF, and Sub-application currently lack object loaders.
 
 ## Compatibility
 
-cftool targets Clickteam Fusion 2.5 MFA files. Support varies with the file structure and extension data. Object behaviors are kept as binary data and are outside the text editor's scope. Creating an object of a new extension type may require support for its binary layout. Projects with a nonempty music bank are currently unsupported.
+cftool targets Clickteam Fusion 2.5 MFA files. Support varies with the file structure and extension data. Object behaviors are kept as binary data and are outside the text editor's scope. Nonempty music banks and object fade transitions are currently unsupported.
 
 ## Development
 
@@ -185,6 +204,8 @@ python learn.py "path/to/sample.mfa"
 ```
 
 The catalog generator accepts an optional second argument pointing to a directory of supplemental catalog files. The learning script accepts one or more sample MFA files and replaces `data/learned.json` in the working directory.
+
+To add support for an unreadable built-in object type, create a small MFA fixture in Fusion and add a matching reader and writer to `LOADERS` in [mfa.py](tool/mfa.py). For missing names of extension conditions, actions, or expressions, first regenerate the local catalog with the extension installed. If some commands are still missing, inspect their event codes and parameter signatures in a small fixture. Verify binary round-tripping, run `cftool check`, and open the rebuilt fixture in Fusion.
 
 ### Binary format notes
 
